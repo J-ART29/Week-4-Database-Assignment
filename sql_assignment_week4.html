@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Week 4 SQL Assignment</title>
+<style>
+:root{--bg:#fafaf7;--card:#fff;--ink:#1c1c1a;--mute:#6b6b66;--line:#e2e1db;--acc:#2f6f5e;--accfg:#fff;--code:#f1f0ea;--err:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--card:#222220;--ink:#ecebe5;--mute:#9a9992;--line:#38372f;--acc:#6fc3ab;--accfg:#102019;--code:#1a1a18;--err:#ff8a80}}
+:root[data-theme="dark"]{--bg:#171716;--card:#222220;--ink:#ecebe5;--mute:#9a9992;--line:#38372f;--acc:#6fc3ab;--accfg:#102019;--code:#1a1a18;--err:#ff8a80}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.6rem;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 16px}
+.note{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:.9rem;color:var(--mute);margin-bottom:16px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.card h2{font-size:1.05rem;margin:0 0 4px}
+.card p{margin:0 0 10px;color:var(--mute);font-size:.95rem}
+textarea{width:100%;box-sizing:border-box;min-height:96px;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--code);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical}
+button{font:inherit;font-size:.9rem;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 14px;cursor:pointer}
+button.p{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+.out{overflow-x:auto;margin-top:6px}
+table{border-collapse:collapse;font-size:.88rem;min-width:100%}
+th,td{border:1px solid var(--line);padding:5px 9px;text-align:left;white-space:nowrap}
+th{background:var(--code)}
+.err{color:var(--err);font-size:.9rem}
+.meta{color:var(--mute);font-size:.8rem;margin-top:4px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+</style>
+
+</head>
+<body>
+<main>
+<h1>Week 4: Advanced SQL Queries and Aggregations</h1>
+<p class="sub">Four questions on the <code>sales</code> database. Edit any query and run it.</p>
+<div class="note">Queries run against a small built-in sample of the classicmodels tables, so results will differ from your real database. Supported here: SELECT columns or SUM/AVG/MAX/MIN/COUNT, FROM, GROUP BY, ORDER BY, LIMIT.</div>
+<div class="bar"><button class="p" id="runAll">Run all</button><button id="resetAll">Reset all</button><button id="copyAll">Copy all SQL</button><span class="meta" id="status"></span></div>
+<div id="qs"></div>
+<div class="card"><h2>Sample tables</h2><div class="tabs" id="tabs"></div><div class="out" id="tview"></div></div>
+</main>
+<script>
+var DB={
+payments:[
+{customerNumber:103,checkNumber:'HQ336336',paymentDate:'2004-10-19',amount:6066.78},
+{customerNumber:103,checkNumber:'OM314933',paymentDate:'2004-12-18',amount:1676.14},
+{customerNumber:112,checkNumber:'BO864823',paymentDate:'2004-12-17',amount:14191.12},
+{customerNumber:112,checkNumber:'HQ55022',paymentDate:'2003-06-06',amount:32641.98},
+{customerNumber:114,checkNumber:'ND748579',paymentDate:'2004-08-20',amount:33347.88},
+{customerNumber:114,checkNumber:'GG31455',paymentDate:'2003-05-20',amount:45864.03},
+{customerNumber:119,checkNumber:'MA765515',paymentDate:'2004-12-15',amount:82261.22},
+{customerNumber:119,checkNumber:'NR27552',paymentDate:'2004-12-18',amount:44894.74},
+{customerNumber:121,checkNumber:'LA244857',paymentDate:'2004-11-29',amount:7918.6},
+{customerNumber:121,checkNumber:'IN446258',paymentDate:'2005-03-25',amount:12432.32}],
+customers:[
+{customerNumber:103,customerName:'Atelier graphique',country:'France',creditLimit:21000},
+{customerNumber:112,customerName:'Signal Gift Stores',country:'USA',creditLimit:71800},
+{customerNumber:114,customerName:'Australian Collectors, Co.',country:'Australia',creditLimit:117300},
+{customerNumber:119,customerName:'La Rochelle Gifts',country:'France',creditLimit:118200},
+{customerNumber:121,customerName:'Baane Mini Imports',country:'Norway',creditLimit:81700},
+{customerNumber:124,customerName:'Mini Gifts Distributors Ltd.',country:'USA',creditLimit:210500}],
+orderdetails:[
+{orderNumber:10100,productCode:'S18_1749',quantityOrdered:30,priceEach:136},
+{orderNumber:10100,productCode:'S18_2248',quantityOrdered:50,priceEach:55.09},
+{orderNumber:10101,productCode:'S18_2325',quantityOrdered:25,priceEach:108.06},
+{orderNumber:10101,productCode:'S18_2795',quantityOrdered:26,priceEach:167.06},
+{orderNumber:10102,productCode:'S18_1749',quantityOrdered:30,priceEach:131.5},
+{orderNumber:10102,productCode:'S18_2248',quantityOrdered:41,priceEach:58.34},
+{orderNumber:10103,productCode:'S18_2325',quantityOrdered:42,priceEach:100.5},
+{orderNumber:10104,productCode:'S18_2795',quantityOrdered:26,priceEach:150.62}]
+};
+var Q=[
+{t:'Question 1: Total payment per payment date',d:'Show each payment date with the total amount paid on it, latest dates first, top 5 only.',s:'SELECT paymentDate, SUM(amount) AS totalAmount\nFROM payments\nGROUP BY paymentDate\nORDER BY paymentDate DESC\nLIMIT 5;'},
+{t:'Question 2: Average credit limit per customer',d:'Show customer name, country and the average credit limit, grouped by customer name and country.',s:'SELECT customerName, country, AVG(creditLimit) AS avgCreditLimit\nFROM customers\nGROUP BY customerName, country;'},
+{t:'Question 3: Total price of products ordered',d:'Show product code, quantity ordered and total price, grouped by product code and quantity ordered.',s:'SELECT productCode, quantityOrdered,\n       SUM(quantityOrdered * priceEach) AS totalPrice\nFROM orderdetails\nGROUP BY productCode, quantityOrdered;'},
+{t:'Question 4: Highest payment per check number',d:'Show each check number with the highest amount paid, grouped by check number.',s:'SELECT checkNumber, MAX(amount) AS highestAmount\nFROM payments\nGROUP BY checkNumber;'}
+];
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function split(s){var o=[],c='',dp=0;for(var i=0;i<s.length;i++){var ch=s[i];if(ch==='(')dp++;if(ch===')')dp--;if(ch===','&&dp===0){o.push(c.trim());c='';continue}c+=ch}if(c.trim())o.push(c.trim());return o}
+function runSQL(sql){
+var m=sql.trim().replace(/;\s*$/,'').replace(/\s+/g,' ').match(/^select (.+?) from (\w+)(?: group by (.+?))?(?: order by (\w+)(?: (asc|desc))?)?(?: limit (\d+))?$/i);
+if(!m)throw new Error('Could not parse query. Clause order: SELECT, FROM, GROUP BY, ORDER BY, LIMIT.');
+var tn=Object.keys(DB).filter(function(k){return k.toLowerCase()===m[2].toLowerCase()})[0];
+if(!tn)throw new Error("Table '"+m[2]+"' doesn't exist.");
+var rows=DB[tn],all=Object.keys(rows[0]);
+function col(c){var f=all.filter(function(a){return a.toLowerCase()===c.trim().toLowerCase()})[0];if(!f)throw new Error("Unknown column '"+c.trim()+"'.");return f}
+function ev(e,r){return e.split('*').reduce(function(p,t){t=t.trim();return p*(isNaN(t)?r[col(t)]:Number(t))},1)}
+var items=m[1].trim()==='*'?all.map(function(a){return{k:'c',c:a,n:a}}):split(m[1]).map(function(it){
+var a=it.match(/^(sum|avg|max|min|count)\s*\((.+?)\)(?:\s+as\s+(\w+))?$/i);
+if(a)return{k:'a',f:a[1].toLowerCase(),e:a[2],n:a[3]||it};
+var c=it.match(/^(\w+)(?:\s+as\s+(\w+))?$/i);if(!c)throw new Error('Unsupported select item: '+it);
+return{k:'c',c:col(c[1]),n:c[2]||col(c[1])}});
+var gcols=m[3]?m[3].split(',').map(col):[],agg=items.some(function(i){return i.k==='a'}),out;
+items.forEach(function(i){if(i.k==='c'&&agg&&gcols.indexOf(i.c)<0)throw new Error("Column '"+i.c+"' must be in GROUP BY or inside an aggregate.")});
+function calc(it,g){var v=g.map(function(r){return ev(it.e,r)});if(it.f==='count')return g.length;
+var s=v.reduce(function(a,b){return a+b},0);var x=it.f==='sum'?s:it.f==='avg'?s/v.length:it.f==='max'?Math.max.apply(null,v):Math.min.apply(null,v);return Math.round(x*100)/100}
+if(m[3]||agg){var gs={},ord=[];rows.forEach(function(r){var k=JSON.stringify(gcols.map(function(c){return r[c]}));if(!gs[k]){gs[k]=[];ord.push(k)}gs[k].push(r)});
+out=ord.map(function(k){var g=gs[k];return items.map(function(i){return i.k==='a'?calc(i,g):g[0][i.c]})})}
+else out=rows.map(function(r){return items.map(function(i){return r[i.c]})});
+if(m[4]){var oi=items.map(function(i){return i.n.toLowerCase()}).indexOf(m[4].toLowerCase());if(oi<0)throw new Error("Unknown column '"+m[4]+"' in order clause.");var d=(m[5]||'asc').toLowerCase()==='desc'?-1:1;
+out.sort(function(a,b){return (a[oi]>b[oi]?1:a[oi]<b[oi]?-1:0)*d})}
+if(m[6])out=out.slice(0,parseInt(m[6],10));
+return{cols:items.map(function(i){return i.n}),rows:out}}
+
+function tbl(r){return '<table><tr>'+r.cols.map(function(c){return '<th>'+esc(c)+'</th>'}).join('')+'</tr>'+r.rows.map(function(x){return '<tr>'+x.map(function(v){return '<td>'+esc(v)+'</td>'}).join('')+'</tr>'}).join('')+'</table><div class="meta">'+r.rows.length+' row(s)</div>'}
+function exec(i){var o=document.getElementById('o'+i);try{o.innerHTML=tbl(runSQL(document.getElementById('t'+i).value))}catch(e){o.innerHTML='<div class="err">'+esc(e.message)+'</div>'}}
+var host=document.getElementById('qs');
+Q.forEach(function(q,i){var c=document.createElement('div');c.className='card';
+c.innerHTML='<h2>'+q.t+'</h2><p>'+q.d+'</p><textarea id="t'+i+'" spellcheck="false">'+esc(q.s)+'</textarea><div class="row"><button class="p" data-run="'+i+'">Run</button><button data-reset="'+i+'">Reset</button></div><div class="out" id="o'+i+'"></div>';host.appendChild(c)});
+host.addEventListener('click',function(e){var a=e.target.getAttribute('data-run'),b=e.target.getAttribute('data-reset');if(a!==null)exec(+a);if(b!==null){document.getElementById('t'+b).value=Q[+b].s;exec(+b)}});
+var S=document.getElementById('status');
+document.getElementById('runAll').onclick=function(){Q.forEach(function(_,i){exec(i)});S.textContent='Ran all 4 queries.'};
+document.getElementById('resetAll').onclick=function(){Q.forEach(function(q,i){document.getElementById('t'+i).value=q.s;exec(i)});S.textContent='Reset to solutions.'};
+document.getElementById('copyAll').onclick=function(){var txt='USE sales;\n\n'+Q.map(function(q,i){return '-- '+q.t+'\n'+document.getElementById('t'+i).value}).join('\n\n');try{navigator.clipboard.writeText(txt).then(function(){S.textContent='Copied.'},function(){S.textContent='Copy blocked by the browser.'})}catch(e){S.textContent='Copy blocked by the browser.'}};
+var tabs=document.getElementById('tabs');
+Object.keys(DB).forEach(function(k){var b=document.createElement('button');b.textContent=k;b.onclick=function(){var a=Object.keys(DB[k][0]);document.getElementById('tview').innerHTML=tbl({cols:a,rows:DB[k].map(function(r){return a.map(function(c){return r[c]})})})};tabs.appendChild(b)});
+tabs.firstChild.click();
+Q.forEach(function(_,i){exec(i)});
+</script>
+</body>
+</html>
